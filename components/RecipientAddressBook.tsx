@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { getAddressBook, replaceAddressBook } from '../src/services/localStorage';
-import { fetchRemoteAddressBook } from '../src/services/addressBookApi';
+import { fetchRemoteAddressBook, saveRemoteRecipients } from '../src/services/addressBookApi';
 import { SavedRecipient } from '../src/types/storage';
 
 interface RecipientAddressBookProps {
@@ -31,9 +31,27 @@ export const RecipientAddressBook: React.FC<RecipientAddressBookProps> = ({
 
     let cancelled = false;
     fetchRemoteAddressBook(email).then((remote) => {
-      if (cancelled || remote.length === 0) return;
-      setRecipients(remote);
-      replaceAddressBook(remote);
+      if (cancelled) return;
+
+      if (remote.length > 0) {
+        setRecipients(remote);
+        replaceAddressBook(remote);
+        return;
+      }
+
+      const local = getAddressBook();
+      if (local.length === 0) return;
+
+      void saveRemoteRecipients(
+        email,
+        local.map((c) => ({
+          destination: c.destination,
+          phoneNumber: c.phoneNumber,
+          shippingAddress: c.shippingAddress,
+          deliveryTime: c.deliveryTime,
+          specialInstructions: c.specialInstructions,
+        }))
+      );
     });
 
     return () => {
