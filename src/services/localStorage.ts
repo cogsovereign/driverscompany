@@ -128,6 +128,12 @@ export const dedupeAddressBook = (recipients: SavedRecipient[]): SavedRecipient[
   return Array.from(byKey.values());
 };
 
+export const replaceAddressBook = (recipients: SavedRecipient[]): void => {
+  const storage = getStorage();
+  storage.addressBook = dedupeAddressBook(recipients);
+  saveStorage(storage);
+};
+
 export const saveRecipient = (recipient: SavedRecipient): void => {
   const storage = getStorage();
   const key = recipientKey(recipient.destination, recipient.shippingAddress);

@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { FormData, Recipient } from '../types/form';
 import { getSenderProfile, saveSenderProfile, saveRecipient, saveSubmission } from '../services/localStorage';
+import { saveRemoteRecipients } from '../services/addressBookApi';
 import { defaultStructuredHours } from '../../components/StudioHoursSelector';
 import {
   createNewRecipient,
@@ -303,6 +304,17 @@ const DentalLogisticsForm: React.FC = () => {
             lastUsed: new Date().toISOString(),
           });
         });
+
+        void saveRemoteRecipients(
+          formData.email,
+          formData.recipients.map(recipient => ({
+            destination: recipient.destination,
+            phoneNumber: recipient.phoneNumber,
+            shippingAddress: recipient.shippingAddress,
+            deliveryTime: recipient.deliveryTime,
+            specialInstructions: recipient.specialInstructions,
+          }))
+        );
 
 
       } else {

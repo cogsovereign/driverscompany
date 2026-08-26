@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { getAddressBook } from '../src/services/localStorage';
+import { getAddressBook, replaceAddressBook } from '../src/services/localStorage';
+import { fetchRemoteAddressBook } from '../src/services/addressBookApi';
 import { SavedRecipient } from '../src/types/storage';
 
 interface RecipientAddressBookProps {
+  studioEmail: string;
   onSelectRecipient: (recipient: {
     destination: string;
     phoneNumber: string;
@@ -13,6 +15,7 @@ interface RecipientAddressBookProps {
 }
 
 export const RecipientAddressBook: React.FC<RecipientAddressBookProps> = ({
+  studioEmail,
   onSelectRecipient,
 }) => {
   const [recipients, setRecipients] = useState<SavedRecipient[]>([]);
@@ -21,6 +24,22 @@ export const RecipientAddressBook: React.FC<RecipientAddressBookProps> = ({
   useEffect(() => {
     setRecipients(getAddressBook());
   }, []);
+
+  useEffect(() => {
+    const email = (studioEmail || '').trim();
+    if (!email) return;
+
+    let cancelled = false;
+    fetchRemoteAddressBook(email).then((remote) => {
+      if (cancelled || remote.length === 0) return;
+      setRecipients(remote);
+      replaceAddressBook(remote);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [studioEmail]);
 
   if (recipients.length === 0) return null;
 

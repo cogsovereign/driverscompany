@@ -57,6 +57,7 @@ export const RecipientsDeliveryStep: React.FC<RecipientsDeliveryStepProps> = ({
             validationErrors={validationErrors}
             addressBookSelect={
               <RecipientAddressBook
+                studioEmail={formData.email}
                 onSelectRecipient={(saved) =>
                   handleSelectFromAddressBook(recipient.id, saved)
                 }
