@@ -46,11 +46,21 @@ export const getStorage = (): StorageSchema => {
 
     const parsed = JSON.parse(stored) as StorageSchema;
 
-    if (parsed.version !== STORAGE_VERSION) {
+    if (!parsed || parsed.version !== STORAGE_VERSION) {
       return getDefaultStorage();
     }
 
-    return parsed;
+    // Data saved by older versions of the site (e.g. March 2026, before the
+    // request history existed) can miss fields. Fill them in, otherwise every
+    // later save crashes and no contact is kept (Ortholab, Nov 2026).
+    const defaults = getDefaultStorage();
+    return {
+      ...defaults,
+      ...parsed,
+      addressBook: Array.isArray(parsed.addressBook) ? parsed.addressBook.filter(Boolean) : [],
+      submissions: Array.isArray(parsed.submissions) ? parsed.submissions.filter(Boolean) : [],
+      billingConfig: parsed.billingConfig || defaults.billingConfig,
+    };
   } catch {
     return getDefaultStorage();
   }

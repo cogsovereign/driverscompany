@@ -275,36 +275,9 @@ const DentalLogisticsForm: React.FC = () => {
         console.log('✅ Response body:', responseText);
         console.log('✅ Form submitted successfully to n8n');
         setIsSubmitted(true);
-        saveSubmission({
-          id: `SUB_${Date.now()}`,
-          timestamp: new Date().toISOString(),
-          formData,
-          recipientCount: formData.recipients.length,
-        });
-        saveSenderProfile({
-          companyName: formData.companyName,
-          email: formData.email,
-          companyPhone: formData.companyPhone,
-          studioHours: formData.studioHours,
-          structuredHours: defaultStructuredHours,
-          pickupLocation: formData.pickupLocation,
-          billingClient: normalizeCommittenteName(formData.billingClient),
-          lastUpdated: new Date().toISOString(),
-        });
 
-        // Save recipients to address book
-        formData.recipients.forEach(recipient => {
-          saveRecipient({
-            id: `REC_${Date.now()}_${recipient.id}`,
-            destination: recipient.destination,
-            phoneNumber: recipient.phoneNumber,
-            shippingAddress: recipient.shippingAddress,
-            deliveryTime: recipient.deliveryTime,
-            specialInstructions: recipient.specialInstructions,
-            lastUsed: new Date().toISOString(),
-          });
-        });
-
+        // Save recipients to the studio's address book on the server FIRST,
+        // so nothing local (browser storage) can stop it.
         void saveRemoteRecipients(
           formData.email,
           formData.recipients.map(recipient => ({
@@ -315,6 +288,48 @@ const DentalLogisticsForm: React.FC = () => {
             specialInstructions: recipient.specialInstructions,
           }))
         );
+
+        // Local copies (history, sender profile, address book). The order is
+        // already sent: a storage problem here must never show an error alert.
+        try {
+          saveSubmission({
+            id: `SUB_${Date.now()}`,
+            timestamp: new Date().toISOString(),
+            formData,
+            recipientCount: formData.recipients.length,
+          });
+        } catch (storageError) {
+          console.warn('⚠️ Could not save submission history locally:', storageError);
+        }
+        try {
+          saveSenderProfile({
+            companyName: formData.companyName,
+            email: formData.email,
+            companyPhone: formData.companyPhone,
+            studioHours: formData.studioHours,
+            structuredHours: defaultStructuredHours,
+            pickupLocation: formData.pickupLocation,
+            billingClient: normalizeCommittenteName(formData.billingClient),
+            lastUpdated: new Date().toISOString(),
+          });
+        } catch (storageError) {
+          console.warn('⚠️ Could not save sender profile locally:', storageError);
+        }
+        formData.recipients.forEach(recipient => {
+          try {
+            saveRecipient({
+              id: `REC_${Date.now()}_${recipient.id}`,
+              destination: recipient.destination,
+              phoneNumber: recipient.phoneNumber,
+              shippingAddress: recipient.shippingAddress,
+              deliveryTime: recipient.deliveryTime,
+              specialInstructions: recipient.specialInstructions,
+              lastUsed: new Date().toISOString(),
+            });
+          } catch (storageError) {
+            console.warn('⚠️ Could not save recipient locally:', storageError);
+          }
+        });
 
 
       } else {
