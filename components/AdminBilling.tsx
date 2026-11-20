@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { fetchWithTimeout } from '../src/lib/http';
 import { Card, CardContent } from './ui/card';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
@@ -389,8 +390,10 @@ export const AdminBilling: React.FC = () => {
     setIsLoading(true);
     setError(null);
     try {
-      const response = await fetch(
-        `https://n8n.madani.agency/webhook/dental-logistics-billing?startDate=${startDate}&endDate=${endDate}`
+      const response = await fetchWithTimeout(
+        `https://n8n.madani.agency/webhook/dental-logistics-billing?startDate=${startDate}&endDate=${endDate}`,
+        {},
+        30000
       );
       if (!response.ok) {
         throw new Error(`Errore HTTP: ${response.status}`);

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import { fetchWithTimeout, readJson, TimeoutError } from '../lib/http';
 import { FormData, Recipient } from '../types/form';
 import { getSenderProfile, saveSenderProfile, saveRecipient, saveSubmission } from '../services/localStorage';
 import { saveRemoteRecipients } from '../services/addressBookApi';
@@ -259,20 +260,22 @@ const DentalLogisticsForm: React.FC = () => {
       const n8nWebhookUrl = 'https://n8n.madani.agency/webhook/dental-logistics';
       console.log('📡 Sending to:', n8nWebhookUrl);
 
-      const response = await fetch(n8nWebhookUrl, {
+      // 30 s limit. A retry reuses the same requestId, and the server ignores an order it already saved.
+      const response = await fetchWithTimeout(n8nWebhookUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({ ...formData, requestId }),
-      });
+      }, 30000);
+      const result = await readJson<{ success?: boolean; requestId?: string; message?: string }>(response);
 
       console.log('📥 Response status:', response.status);
       console.log('📥 Response ok:', response.ok);
 
-      if (response.ok) {
-        const responseText = await response.text();
-        console.log('✅ Response body:', responseText);
+      // Success only when the server confirms the order was saved.
+      if (response.ok && result?.success === true) {
+        console.log('✅ Response body:', result);
         console.log('✅ Form submitted successfully to n8n');
         setIsSubmitted(true);
 
@@ -333,14 +336,22 @@ const DentalLogisticsForm: React.FC = () => {
 
 
       } else {
-        const errorText = await response.text();
-        console.error('❌ Error response:', errorText);
-        throw new Error(`HTTP error! status: ${response.status} - ${errorText}`);
+        console.error('❌ Order not confirmed:', response.status, result);
+        throw new Error(result?.message || `Il server non ha confermato la richiesta (codice ${response.status}).`);
       }
     } catch (error) {
       console.error('❌ Error submitting form:', error);
-      const errorMessage = error instanceof Error ? error.message : 'Errore sconosciuto';
-      alert(`Si è verificato un errore durante l'invio: ${errorMessage}\n\nControllare la console per dettagli.`);
+      const reason =
+        error instanceof TimeoutError
+          ? 'Il server non ha risposto in tempo.'
+          : error instanceof Error && error.message !== 'Failed to fetch'
+            ? error.message
+            : 'Connessione non riuscita.';
+      alert(
+        `La richiesta NON risulta registrata.\n\n${reason}\n\n` +
+        `Premi di nuovo "Invia": se era già arrivata non verrà duplicata.\n` +
+        `Se il problema continua, chiama Drivers Company allo 0432-526200.`
+      );
     } finally {
       setIsLoading(false);
       submittingRef.current = false;

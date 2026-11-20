@@ -1,3 +1,4 @@
+import { fetchWithTimeout } from '../lib/http';
 import { SavedRecipient } from '../types/storage';
 
 const RUBRICA_GET_URL = 'https://n8n.madani.agency/webhook/rubrica';
@@ -23,8 +24,10 @@ export const fetchRemoteAddressBook = async (email: string): Promise<SavedRecipi
   if (!studioEmail) return [];
 
   try {
-    const response = await fetch(
-      `${RUBRICA_GET_URL}?email=${encodeURIComponent(studioEmail)}`
+    const response = await fetchWithTimeout(
+      `${RUBRICA_GET_URL}?email=${encodeURIComponent(studioEmail)}`,
+      {},
+      8000
     );
     if (!response.ok) return [];
 
@@ -46,11 +49,11 @@ export const saveRemoteRecipients = async (
   if (!studioEmail || payload.length === 0) return false;
 
   try {
-    const response = await fetch(RUBRICA_MANAGE_URL, {
+    const response = await fetchWithTimeout(RUBRICA_MANAGE_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'save', email: studioEmail, contacts: payload }),
-    });
+    }, 20000);
     return response.ok;
   } catch {
     return false;
@@ -66,11 +69,11 @@ export const deleteRemoteRecipient = async (
   if (!studioEmail || !contactId) return false;
 
   try {
-    const response = await fetch(RUBRICA_MANAGE_URL, {
+    const response = await fetchWithTimeout(RUBRICA_MANAGE_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'delete', email: studioEmail, id: contactId }),
-    });
+    }, 20000);
     return response.ok;
   } catch {
     return false;

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import { fetchWithTimeout } from '../src/lib/http';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
 import { AlertCircle, CheckCircle2, Loader2, Phone, RotateCcw } from 'lucide-react';
@@ -78,13 +79,13 @@ export const RequestCancellationView: React.FC<RequestCancellationViewProps> = (
     setMessage('');
 
     try {
-      const response = await fetch(CANCELLATION_WEBHOOK_URL, {
+      const response = await fetchWithTimeout(CANCELLATION_WEBHOOK_URL, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({ requestId }),
-      });
+      }, 30000);
 
       const responseText = await response.text();
       let parsed: CancellationResponse = {};
@@ -97,7 +98,7 @@ export const RequestCancellationView: React.FC<RequestCancellationViewProps> = (
         }
       }
 
-      if (response.ok && parsed.success !== false) {
+      if (response.ok && parsed.success === true) {
         setState(parsed.isUrgent ? 'success-urgent' : 'success');
         setMessage('');
         return;

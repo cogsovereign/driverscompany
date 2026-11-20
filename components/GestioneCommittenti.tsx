@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
+import { fetchWithTimeout } from '../src/lib/http';
 import { Card, CardContent } from './ui/card';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
@@ -56,7 +57,7 @@ export const GestioneCommittenti: React.FC = () => {
     setIsLoading(true);
     setError(null);
     try {
-      const response = await fetch(COMMITTENTI_API_URL);
+      const response = await fetchWithTimeout(COMMITTENTI_API_URL, {}, 15000);
       if (!response.ok) throw new Error(`Errore HTTP: ${response.status}`);
       const data: { committenti: string[] } = await response.json();
       setCommittenti(normalizeCommittenteEntries(data.committenti));
@@ -94,11 +95,11 @@ export const GestioneCommittenti: React.FC = () => {
     }
     setIsAdding(true);
     try {
-      const response = await fetch(MANAGE_API_URL, {
+      const response = await fetchWithTimeout(MANAGE_API_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'add', name: trimmed }),
-      });
+      }, 20000);
       const data: { success: boolean; committenti?: string[]; error?: string } = await response.json();
       if (data.success && data.committenti) {
         setCommittenti(normalizeCommittenteEntries(data.committenti));
@@ -118,11 +119,11 @@ export const GestioneCommittenti: React.FC = () => {
   const handleRemove = async ({ rawName, displayName }: CommittenteEntry) => {
     setRemovingName(displayName);
     try {
-      const response = await fetch(MANAGE_API_URL, {
+      const response = await fetchWithTimeout(MANAGE_API_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'remove', name: rawName }),
-      });
+      }, 20000);
       const data: { success: boolean; committenti?: string[]; error?: string } = await response.json();
       if (data.success && data.committenti) {
         setCommittenti(normalizeCommittenteEntries(data.committenti));

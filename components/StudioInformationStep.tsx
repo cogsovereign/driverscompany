@@ -14,6 +14,25 @@ import {
 import PhoneInput from 'react-phone-number-input';
 import { StudioHoursSelector, defaultStructuredHours, serializeHours } from './StudioHoursSelector';
 import { getSenderProfile } from '../src/services/localStorage';
+import { fetchWithTimeout } from '../src/lib/http';
+
+const COMMITTENTI_CACHE_KEY = 'dc_committenti_cache_v1';
+const readCachedCommittenti = (): string[] => {
+  try {
+    const raw = localStorage.getItem(COMMITTENTI_CACHE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter((x: unknown) => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+};
+const writeCachedCommittenti = (list: string[]) => {
+  try {
+    localStorage.setItem(COMMITTENTI_CACHE_KEY, JSON.stringify(list));
+  } catch {
+    /* storage full or blocked: the built-in list still works */
+  }
+};
 
 const COMMITTENTI_API_URL = 'https://n8n.madani.agency/webhook/committenti';
 
@@ -30,15 +49,19 @@ export const StudioInformationStep: React.FC<StudioInformationStepProps> = ({
 }) => {
   const today = new Date().toISOString().split('T')[0];
   const [structuredHours, setStructuredHours] = useState<StructuredHours>(defaultStructuredHours);
-  const [committentiList, setCommittentiList] = useState<string[]>(normalizeCommittentiList(COMMITTENTI));
+  const [committentiList, setCommittentiList] = useState<string[]>(() =>
+    normalizeCommittentiList([...readCachedCommittenti(), ...COMMITTENTI])
+  );
   const [committentiLoading, setCommittentiLoading] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
-    fetch(COMMITTENTI_API_URL)
+    // If the list does not arrive within 5 s, keep the last saved list (or the built-in one).
+    fetchWithTimeout(COMMITTENTI_API_URL, {}, 5000)
       .then(res => res.json())
       .then((data: { committenti?: string[] }) => {
         if (!cancelled && Array.isArray(data.committenti) && data.committenti.length > 0) {
+          writeCachedCommittenti(data.committenti);
           setCommittentiList(
             normalizeCommittentiList([
               ...data.committenti,
