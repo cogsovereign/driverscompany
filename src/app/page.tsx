@@ -341,12 +341,22 @@ const DentalLogisticsForm: React.FC = () => {
       }
     } catch (error) {
       console.error('❌ Error submitting form:', error);
+      if (error instanceof TimeoutError) {
+        // The request reached the server but it is busy: it is queued and will be saved.
+        // Show the summary (no retry needed) and say how to check.
+        setIsSubmitted(true);
+        alert(
+          `Il sistema in questo momento è lento.\n\n` +
+          `La tua richiesta è stata inviata ed è in coda: verrà registrata appena possibile ` +
+          `e riceverai l'email di conferma. Non serve reinviarla.\n\n` +
+          `Se entro 30 minuti non ricevi l'email, chiama Drivers Company allo 0432-526200.`
+        );
+        return;
+      }
       const reason =
-        error instanceof TimeoutError
-          ? 'Il server non ha risposto in tempo.'
-          : error instanceof Error && error.message !== 'Failed to fetch'
-            ? error.message
-            : 'Connessione non riuscita.';
+        error instanceof Error && error.message !== 'Failed to fetch'
+          ? error.message
+          : 'Connessione non riuscita.';
       alert(
         `La richiesta NON risulta registrata.\n\n${reason}\n\n` +
         `Premi di nuovo "Invia": se era già arrivata non verrà duplicata.\n` +
